@@ -1,0 +1,585 @@
+<title>Lightbox</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday, shared with family: calm, quiet, photo first
+   IDEA a photographer's light table: white slide mounts laid on a dark desk
+   PICTURE the library itself, every scan shown inside its own white mount
+   COLOUR graphite desk #0e0f11, mount white #ecebe6, ink #f3f2ee, red only for delete
+   TYPE Inter Tight 600 titles + Inter text
+   LAYOUT phone: title bar, mount grid, camera dock at the bottom; laptop: same, wider grid */
+:root{color-scheme:dark;--bg:#0e0f11;--panel:#17181b;--panel2:#202125;--line:#2b2c31;--ink:#f3f2ee;--mute:#9a9ba2;--mount:#ecebe6;--mount-ink:#6b6a64;--red:#ff5b4a;--gut:max(5vw,16px,env(safe-area-inset-left,0px))}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;padding:0}
+button:focus-visible,input:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
+h1,h2{font-family:"Inter Tight",Inter,sans-serif;font-weight:600;letter-spacing:-.02em;line-height:1.05;margin:0}
+.top{position:sticky;top:0;z-index:5;display:flex;align-items:flex-end;justify-content:space-between;gap:12px;padding:calc(env(safe-area-inset-top,0px) + 22px) var(--gut) 14px;background:linear-gradient(var(--bg) 70%,transparent)}
+.top h1{font-size:34px}
+.top p{margin:4px 0 0;color:var(--mute);font-size:14px}
+.round{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:var(--panel);border:1px solid var(--line)}
+.round:hover{background:var(--panel2)}
+main{padding:6px var(--gut) calc(140px + env(safe-area-inset-bottom,0px))}
+.note{display:flex;gap:10px;align-items:flex-start;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 14px;font-size:14px;color:var(--mute);margin-bottom:18px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:clamp(14px,2.4vw,26px)}
+.mount{position:relative;aspect-ratio:1;background:var(--mount);border-radius:7px;display:grid;place-items:center;box-shadow:0 1px 0 rgba(255,255,255,.5) inset,0 6px 14px rgba(0,0,0,.35);transition:transform .15s}
+.mount:hover{transform:translateY(-2px)}
+.mount .win{width:72%;aspect-ratio:3/2;background:#222 center/cover no-repeat;border-radius:3px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.25)}
+.mount .win.p{width:48%;aspect-ratio:2/3}
+.mount .lab{position:absolute;left:8%;right:8%;bottom:5%;font-size:11px;color:var(--mount-ink);text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mount .num{position:absolute;top:5%;left:8%;font-size:10px;color:#a3a29b;font-variant-numeric:tabular-nums}
+.empty{max-width:560px;margin:4vh auto 0;text-align:center}
+.empty svg.art{width:100%;max-width:420px;height:auto;display:block;margin:0 auto 26px}
+.empty h2{font-size:28px;margin-bottom:10px}
+.empty p{color:var(--mute);margin:0 auto 22px;max-width:40ch}
+.steps{list-style:none;padding:0;margin:0;text-align:left;display:grid;gap:10px}
+.steps li{display:grid;grid-template-columns:30px 1fr;gap:12px;align-items:start;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px}
+.steps b{width:30px;height:30px;border-radius:50%;background:var(--mount);color:#111;display:grid;place-items:center;font-size:14px}
+.steps span{font-size:15px}
+.steps small{display:block;color:var(--mute);font-size:13px;margin-top:2px}
+.dock{position:fixed;left:0;right:0;bottom:0;z-index:6;display:flex;justify-content:center;align-items:center;gap:clamp(36px,10vw,64px);padding:14px var(--gut) calc(18px + env(safe-area-inset-bottom,0px));background:linear-gradient(transparent,var(--bg) 40%)}
+.side{display:grid;justify-items:center;gap:4px;font-size:12px;color:var(--mute);width:64px}
+.side .round{width:48px;height:48px;color:var(--ink)}
+.shutter{width:78px;height:78px;border-radius:50%;border:4px solid var(--ink);display:grid;place-items:center}
+.shutter i{width:60px;height:60px;border-radius:50%;background:var(--ink);transition:transform .12s}
+.shutter:active i{transform:scale(.9)}
+.sheet{position:fixed;inset:0;z-index:20;background:var(--bg);display:flex;flex-direction:column;overflow:auto}
+.sheet header{position:sticky;top:0;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:calc(env(safe-area-inset-top,0px) + 14px) var(--gut) 12px;background:var(--bg);border-bottom:1px solid var(--line)}
+.sheet header h2{font-size:20px}
+.sheet .body{padding:18px var(--gut) 28px;width:100%;max-width:1100px;margin:0 auto;flex:1}
+.sheet footer{position:sticky;bottom:0;display:flex;gap:10px;justify-content:flex-end;padding:12px var(--gut) calc(12px + env(safe-area-inset-bottom,0px));background:var(--bg);border-top:1px solid var(--line)}
+.btn{height:46px;padding:0 20px;border-radius:23px;background:var(--panel2);border:1px solid var(--line);font-weight:500;display:inline-flex;align-items:center;gap:8px;white-space:nowrap}
+.btn.pri{background:var(--ink);color:#111;border-color:var(--ink)}
+.btn.pri:disabled{opacity:.5}
+.btn.red{color:var(--red)}
+.link{color:var(--mute);font-size:14px;text-decoration:underline;text-underline-offset:3px}
+.spin{width:42px;height:42px;border-radius:50%;border:3px solid var(--line);border-top-color:var(--ink);animation:sp 0.9s linear infinite;margin:0 auto 16px}
+@keyframes sp{to{transform:rotate(1turn)}}
+.busy{flex:1;display:grid;place-content:center;text-align:center;color:var(--mute);padding:40px}
+.src{display:flex;gap:14px;align-items:center;margin-bottom:18px}
+.src canvas{width:96px;height:auto;border-radius:8px;flex:none}
+.src p{margin:0;color:var(--mute);font-size:14px}
+.src strong{display:block;color:var(--ink);font-size:16px;font-weight:600}
+.toggle{display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:18px}
+.toggle label{font-weight:500}
+.toggle small{display:block;color:var(--mute);font-size:13px;font-weight:400}
+.sw{appearance:none;width:50px;height:30px;border-radius:15px;background:var(--line);position:relative;cursor:pointer;flex:none;transition:background .15s}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:transform .15s}
+.sw:checked{background:#3fbf6a}.sw:checked::after{transform:translateX(20px)}
+.rgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));gap:16px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden;transition:opacity .15s}
+.card .ph{aspect-ratio:4/3;display:grid;place-items:center;background:#0a0a0b;padding:10px}
+.card .ph canvas{max-width:100%;max-height:100%;display:block;border-radius:2px}
+.card .ctl{display:flex;justify-content:space-between;align-items:center;padding:6px}
+.card .ctl button{height:44px;min-width:44px;display:grid;place-items:center;border-radius:10px;color:var(--mute)}
+.card .ctl button:hover{background:var(--panel2);color:var(--ink)}
+.card.off{opacity:.38}
+.card.off .ph{filter:grayscale(1)}
+.view{background:#000}
+.strip{flex:1;display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none}
+.strip::-webkit-scrollbar{display:none}
+.slide{flex:0 0 100%;scroll-snap-align:center;display:grid;place-items:center;padding:12px}
+.slide img{max-width:100%;max-height:calc(100svh - 240px);object-fit:contain;border-radius:2px}
+.meta{padding:12px var(--gut) calc(14px + env(safe-area-inset-bottom,0px));display:grid;gap:12px;max-width:720px;width:100%;margin:0 auto}
+.meta input{width:100%;height:46px;border-radius:12px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font:16px Inter,sans-serif;padding:0 14px}
+.meta .row{display:flex;gap:10px;flex-wrap:wrap;justify-content:space-between;align-items:center}
+.meta .row div{display:flex;gap:10px;flex-wrap:wrap}
+.light{position:fixed;inset:0;z-index:50;background:#fff;cursor:none}
+.light button{position:absolute;top:calc(env(safe-area-inset-top,0px) + 16px);right:16px;background:#111;color:#fff;border-radius:20px;height:40px;padding:0 16px;font-size:14px;transition:opacity .4s;cursor:pointer}
+.light p{position:absolute;left:0;right:0;bottom:calc(env(safe-area-inset-bottom,0px) + 18px);text-align:center;color:#999;font-size:13px;margin:0;transition:opacity .4s}
+.light.calm button,.light.calm p{opacity:0}
+.toast{position:fixed;left:50%;bottom:calc(120px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:60;background:var(--ink);color:#111;border-radius:22px;padding:10px 18px;font-size:14px;font-weight:500;box-shadow:0 8px 24px rgba(0,0,0,.4);white-space:nowrap}
+.help h3{font:600 17px "Inter Tight",Inter,sans-serif;margin:22px 0 8px}
+.help p,.help li{color:#c9c9ce;font-size:15px}
+.help ul{padding-left:20px;margin:0}
+@media(min-width:900px){.top h1{font-size:42px}.grid{grid-template-columns:repeat(auto-fill,minmax(190px,1fr))}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+
+<header class="top">
+  <div><h1>Lightbox</h1><p id="count">Your family's slides</p></div>
+  <button class="round" id="helpBtn" aria-label="How it works"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.1-2.4 3.6"/><path d="M12 17h.01"/></svg></button>
+</header>
+
+<main>
+  <div class="note" id="notice" hidden></div>
+  <div class="grid" id="grid"></div>
+  <section class="empty" id="empty" hidden>
+    <svg class="art" viewBox="0 0 420 250" aria-hidden="true">
+      <defs><linearGradient id="glow" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#e9edf2"/></linearGradient></defs>
+      <rect x="34" y="20" width="352" height="214" rx="22" fill="#1f2024" stroke="#33343a"/>
+      <rect x="50" y="36" width="320" height="182" rx="6" fill="url(#glow)"/>
+      <g id="mounts"></g>
+    </svg>
+    <h2>Scan your first slides</h2>
+    <p>Turn a spare tablet into a light, lay your slides on it, and take one photo. Lightbox finds each slide, crops it and fixes the faded colours.</p>
+    <ol class="steps">
+      <li><b>1</b><span>Open the light on a tablet or old phone<small>Tap the light button below on that device. Turn its brightness all the way up.</small></span></li>
+      <li><b>2</b><span>Lay up to 6 slides on the screen<small>Leave a finger's width between them. A sheet of printer paper underneath softens the light.</small></span></li>
+      <li><b>3</b><span>Tap the big button and take the photo<small>Hold your phone flat above the slides, with the room lights off if you can.</small></span></li>
+    </ol>
+  </section>
+</main>
+
+<nav class="dock">
+  <div class="side"><button class="round" id="lightBtn" aria-label="Use this screen as the light"><svg class="i" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2.5"/><path d="M9 8h6M9 12h6"/></svg></button>Light</div>
+  <button class="shutter" id="shootBtn" aria-label="Take a photo of your slides"><i></i></button>
+  <div class="side"><button class="round" id="importBtn" aria-label="Import photos"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2.5"/><circle cx="9" cy="10" r="1.8"/><path d="m21 16-5-5-9 9"/></svg></button>Import</div>
+</nav>
+<input type="file" id="camIn" accept="image/*" capture="environment" hidden>
+<input type="file" id="fileIn" accept="image/*" multiple hidden>
+
+<div class="sheet" id="review" hidden>
+  <header><button class="btn" id="cancelRev">Cancel</button><h2 id="revTitle">Review</h2><span style="width:84px"></span></header>
+  <div class="busy" id="busy"><div><div class="spin"></div><span id="busyText">Finding your slides</span></div></div>
+  <div class="body" id="revBody" hidden>
+    <div class="src" id="srcRow"></div>
+    <div class="toggle"><label for="restore">Restore colours<small>Lifts faded and reddish slides back to natural tones</small></label><input type="checkbox" class="sw" id="restore" checked></div>
+    <div class="rgrid" id="rgrid"></div>
+  </div>
+  <footer id="revFoot" hidden><button class="btn" id="moreBtn">Add another photo</button><button class="btn pri" id="saveBtn">Save</button></footer>
+</div>
+
+<div class="sheet view" id="viewer" hidden>
+  <header style="background:#000;border-color:#1c1c1f"><button class="round" id="closeView" aria-label="Close"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button><h2 id="viewPos" style="font-size:16px;font-weight:500"></h2><span style="display:flex;gap:8px"><button class="round" id="prevBtn" aria-label="Previous"><svg class="i" viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></svg></button><button class="round" id="nextBtn" aria-label="Next"><svg class="i" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></button></span></header>
+  <div class="strip" id="strip"></div>
+  <div class="meta">
+    <input id="caption" maxlength="80" placeholder="Add a place, a year, who's in it">
+    <div class="row"><div><button class="btn" id="dlBtn"><svg class="i" viewBox="0 0 24 24"><path d="M12 4v11m-5-5 5 5 5-5M5 20h14"/></svg>Save to device</button></div><button class="btn red" id="delBtn">Delete</button></div>
+  </div>
+</div>
+
+<div class="sheet help" id="help" hidden>
+  <header><span style="width:44px"></span><h2>How it works</h2><button class="round" id="closeHelp" aria-label="Close"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></header>
+  <div class="body" style="max-width:640px">
+    <h3>Why a second screen?</h3>
+    <p>A slide is see-through film. It only shows its picture when light comes from behind it, which is what the white screen does. Your phone's flash lights it from the front, so it won't work.</p>
+    <h3>Getting sharp, clean scans</h3>
+    <ul>
+      <li>Turn the light device's brightness to maximum and switch off auto-brightness.</li>
+      <li>Put one sheet of plain printer paper between the screen and the slides so the screen's pixels don't show.</li>
+      <li>Keep a finger's width between slides so each one is found on its own.</li>
+      <li>Hold the phone flat and parallel to the screen. Use 2x zoom from a little further away rather than getting very close.</li>
+      <li>Turn the room lights down to avoid reflections on the film.</li>
+      <li>Blow dust off the slides first. Hold them by the mount, never the film.</li>
+    </ul>
+    <h3>Upside down or mirrored?</h3>
+    <p>Before saving, use the rotate and flip buttons under each slide. If writing in a picture reads backwards, the slide was face down. Flip fixes that.</p>
+    <h3>One slide at a time</h3>
+    <p>You can also photograph a single slide close up. If Lightbox can't find any edges, it keeps the whole photo so nothing is lost.</p>
+    <h3>Sharing with the family</h3>
+    <p>Everyone who opens this page with edit access adds to the same library. Tap any slide to add a caption or save it to your phone.</p>
+  </div>
+</div>
+
+<div class="light" id="light" hidden><button id="lightDone">Done</button><p>Lay your slides here. Tap the screen to show Done.</p></div>
+<div class="toast" id="toast" hidden></div>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const canvas = (w, h) => { const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w)); c.height = Math.max(1, Math.round(h)); return c; };
+const tick = () => new Promise(r => setTimeout(r, 16));
+let toastT;
+const toast = msg => { const t = $('toast'); t.textContent = msg; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => t.hidden = true, 2600); };
+
+/* ---------- state ---------- */
+let db = null, assets = null, downloads = null, me = '';
+let slides = [];          // {id, img, thumb, w, h, created, note, local?}
+let pending = [];         // review items
+let viewIdx = 0;
+
+/* ---------- empty-state art ---------- */
+{
+  const pos = [[78,52],[170,52],[262,52],[78,134],[170,134],[262,134]];
+  const tints = ['#6f8fb0','#c98a5a','#7aa37a','#b9a06a','#8a7fb0','#c47a7a'];
+  $('mounts').innerHTML = pos.map(([x,y],i) => `<g transform="translate(${x} ${y}) rotate(${[-3,2,-1,1.5,-2,3][i]} 35 35)"><rect width="70" height="70" rx="5" fill="#ecebe6" stroke="#d6d5cf"/><rect x="11" y="19" width="48" height="32" rx="2" fill="${tints[i]}"/><rect x="11" y="39" width="48" height="12" fill="#000" opacity=".12"/></g>`).join('');
+}
+
+/* ---------- image analysis ---------- */
+function loadImage(file) {
+  return new Promise((res, rej) => {
+    const url = URL.createObjectURL(file), img = new Image();
+    img.onload = () => res(img);
+    img.onerror = () => rej(new Error('This file could not be opened as a photo.'));
+    img.src = url;
+  });
+}
+function lumOf(ctx, w, h) {
+  const d = ctx.getImageData(0, 0, w, h).data, L = new Uint8Array(w * h);
+  for (let i = 0, j = 0; j < L.length; i += 4, j++) L[j] = (d[i] * 54 + d[i+1] * 183 + d[i+2] * 19) >> 8;
+  return L;
+}
+function otsu(L) {
+  const h = new Float64Array(256); for (const v of L) h[v]++;
+  let sum = 0; for (let i = 0; i < 256; i++) sum += i * h[i];
+  let sB = 0, wB = 0, best = 0, t = 128;
+  for (let i = 0; i < 256; i++) {
+    wB += h[i]; if (!wB) continue; const wF = L.length - wB; if (!wF) break;
+    sB += i * h[i]; const d = sB / wB - (sum - sB) / wF, v = wB * wF * d * d;
+    if (v > best) { best = v; t = i; }
+  }
+  return t;
+}
+function morph(m, w, h, grow) {
+  const o = new Uint8Array(m.length);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    let any = 0, all = 1;
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+      const X = x + dx, Y = y + dy, v = X < 0 || Y < 0 || X >= w || Y >= h ? 0 : m[Y * w + X];
+      any |= v; all &= v;
+    }
+    o[y * w + x] = grow ? any : all;
+  }
+  return o;
+}
+function hull(pts) {
+  pts.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  const cr = (o, a, b) => (a[0]-o[0])*(b[1]-o[1]) - (a[1]-o[1])*(b[0]-o[0]);
+  const lo = [], up = [];
+  for (const p of pts) { while (lo.length > 1 && cr(lo[lo.length-2], lo[lo.length-1], p) <= 0) lo.pop(); lo.push(p); }
+  for (let i = pts.length - 1; i >= 0; i--) { const p = pts[i]; while (up.length > 1 && cr(up[up.length-2], up[up.length-1], p) <= 0) up.pop(); up.push(p); }
+  return lo.slice(0, -1).concat(up.slice(0, -1));
+}
+function polyArea(H) { let a = 0; for (let i = 0; i < H.length; i++) { const p = H[i], q = H[(i+1) % H.length]; a += p[0]*q[1] - q[0]*p[1]; } return Math.abs(a) / 2; }
+function minRect(H) {
+  let best = null;
+  for (let i = 0; i < H.length; i++) {
+    const p = H[i], q = H[(i+1) % H.length], a = Math.atan2(q[1]-p[1], q[0]-p[0]), c = Math.cos(a), s = Math.sin(a);
+    let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+    for (const [x, y] of H) { const u = x*c + y*s, v = -x*s + y*c; x0 = Math.min(x0,u); x1 = Math.max(x1,u); y0 = Math.min(y0,v); y1 = Math.max(y1,v); }
+    const ar = (x1-x0) * (y1-y0);
+    if (!best || ar < best.area) { const u = (x0+x1)/2, v = (y0+y1)/2; best = {area: ar, a, w: x1-x0, h: y1-y0, cx: u*c - v*s, cy: u*s + v*c}; }
+  }
+  while (best.a > Math.PI/4) { best.a -= Math.PI/2; [best.w, best.h] = [best.h, best.w]; }
+  while (best.a <= -Math.PI/4) { best.a += Math.PI/2; [best.w, best.h] = [best.h, best.w]; }
+  return best;
+}
+/* find slide mounts: dark-ish blocks on the bright light panel */
+function findMounts(img) {
+  const W0 = img.naturalWidth, H0 = img.naturalHeight, sc = Math.min(1, 900 / Math.max(W0, H0));
+  const w = Math.round(W0 * sc), h = Math.round(H0 * sc), c = canvas(w, h), ctx = c.getContext('2d', {willReadFrequently: true});
+  ctx.drawImage(img, 0, 0, w, h);
+  const L = lumOf(ctx, w, h), T = otsu(L);
+  let m = new Uint8Array(L.length); for (let i = 0; i < L.length; i++) m[i] = L[i] < T ? 1 : 0;
+  m = morph(morph(m, w, h, false), w, h, true);           // open: cut thin dark bridges
+  const lab = new Int32Array(m.length), comps = [], stack = [];
+  let n = 0;
+  for (let s = 0; s < m.length; s++) {
+    if (!m[s] || lab[s]) continue;
+    n++; let cnt = 0, edge = false, x0 = w, x1 = 0, y0 = h, y1 = 0;
+    lab[s] = n; stack.push(s);
+    while (stack.length) {
+      const p = stack.pop(), x = p % w, y = (p - x) / w; cnt++;
+      if (x < 2 || y < 2 || x > w - 3 || y > h - 3) edge = true;
+      if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+      if (x > 0 && m[p-1] && !lab[p-1]) { lab[p-1] = n; stack.push(p-1); }
+      if (x < w-1 && m[p+1] && !lab[p+1]) { lab[p+1] = n; stack.push(p+1); }
+      if (y > 0 && m[p-w] && !lab[p-w]) { lab[p-w] = n; stack.push(p-w); }
+      if (y < h-1 && m[p+w] && !lab[p+w]) { lab[p+w] = n; stack.push(p+w); }
+    }
+    if (!edge && cnt > w * h * 0.003) comps.push({n, cnt, x0, x1, y0, y1});
+  }
+  const found = [];
+  for (const k of comps) {
+    const pts = [];
+    for (let y = k.y0; y <= k.y1; y++) {
+      let a = -1, b = -1;
+      for (let x = k.x0; x <= k.x1; x++) if (lab[y*w + x] === k.n) { if (a < 0) a = x; b = x; }
+      if (a >= 0) { pts.push([a, y], [b + 1, y], [a, y + 1], [b + 1, y + 1]); }
+    }
+    const H = hull(pts), r = minRect(H), ra = r.w * r.h;
+    const aspect = Math.max(r.w, r.h) / Math.min(r.w, r.h);
+    if (aspect > 1.6 || ra > w * h * 0.45 || polyArea(H) / ra < 0.82 || Math.min(r.w, r.h) < 18) continue;
+    found.push({cx: r.cx / sc, cy: r.cy / sc, w: r.w / sc, h: r.h / sc, a: r.a});
+  }
+  // drop a block that contains another block's centre (e.g. a tablet bezel)
+  const keep = found.filter(f => !found.some(g => g !== f && g.w * g.h < f.w * f.h && Math.abs(g.cx - f.cx) < f.w / 2 && Math.abs(g.cy - f.cy) < f.h / 2));
+  // reading order: rows top to bottom, then left to right
+  const rowH = keep.length ? Math.min(...keep.map(k => k.h)) * 0.6 : 1;
+  keep.sort((p, q) => Math.abs(p.cy - q.cy) > rowH ? p.cy - q.cy : p.cx - q.cx);
+  return keep;
+}
+function cutRect(img, r) {
+  const k = Math.min(1, 3200 / Math.max(r.w, r.h)), c = canvas(r.w * k, r.h * k), ctx = c.getContext('2d', {willReadFrequently: true});
+  ctx.imageSmoothingQuality = 'high';
+  ctx.translate(c.width / 2, c.height / 2); ctx.scale(k, k); ctx.rotate(-r.a); ctx.drawImage(img, -r.cx, -r.cy);
+  return c;
+}
+/* inside a mount: find the film window (pixels that differ from the mount frame) */
+function findWindow(mc) {
+  const W = mc.width, H = mc.height, s = Math.min(1, 240 / Math.max(W, H)), w = Math.round(W * s), h = Math.round(H * s);
+  const c = canvas(w, h), ctx = c.getContext('2d', {willReadFrequently: true}); ctx.drawImage(mc, 0, 0, w, h);
+  const L = lumOf(ctx, w, h), ring = [];
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (x < w*.06 || x > w*.94 || y < h*.06 || y > h*.94) ring.push(L[y*w + x]);
+  ring.sort((a, b) => a - b);
+  const m = ring[ring.length >> 1], D = new Uint8Array(L.length);
+  for (let i = 0; i < L.length; i++) D[i] = Math.abs(L[i] - m);
+  const sd = Array.from(D).sort((a, b) => a - b), p95 = sd[Math.floor(sd.length * 0.95)];
+  const box = (u0, u1, v0, v1) => ({x: u0 * W, y: v0 * H, w: (u1 - u0) * W, h: (v1 - v0) * H});
+  const fallback = () => {
+    const band = (ax, bx, ay, by) => { let t = 0, n = 0; for (let y = Math.floor(ay*h); y < by*h; y++) for (let x = Math.floor(ax*w); x < bx*w; x++) { t += D[y*w + x]; n++; } return t / Math.max(1, n); };
+    const lr = band(.16,.24,.4,.6) + band(.76,.84,.4,.6), tb = band(.4,.6,.16,.24) + band(.4,.6,.76,.84);
+    return lr >= tb ? box(.15,.85,.27,.73) : box(.27,.73,.15,.85);
+  };
+  if (p95 < 18) return fallback();
+  const t = p95 * 0.3, run = (len, frac) => {
+    const ok = frac.map(f => f > 0.1); let bi = -1, bl = 0;
+    for (let i = 0; i < len;) { if (!ok[i]) { i++; continue; } let j = i; while (j < len && ok[j]) j++; if (j - i > bl) { bl = j - i; bi = i; } i = j; }
+    return [bi, bi + bl];
+  };
+  const cf = [], rf = [];
+  for (let x = 0; x < w; x++) { let n = 0; for (let y = 0; y < h; y++) if (D[y*w + x] > t) n++; cf.push(n / h); }
+  for (let y = 0; y < h; y++) { let n = 0; for (let x = 0; x < w; x++) if (D[y*w + x] > t) n++; rf.push(n / w); }
+  const [x0, x1] = run(w, cf), [y0, y1] = run(h, rf);
+  const bw = (x1 - x0) / w, bh = (y1 - y0) / h, ar = Math.max(bw * W, bh * H) / Math.max(1, Math.min(bw * W, bh * H));
+  if (x0 < 0 || y0 < 0 || bw < 0.35 || bh < 0.35 || bw > 0.97 || bh > 0.97 || ar < 1.1 || ar > 2) return fallback();
+  const ix = bw * 0.015, iy = bh * 0.015;
+  return box(x0 / w + ix, x1 / w - ix, y0 / h + iy, y1 / h - iy);
+}
+function crop(src, b) {
+  const c = canvas(b.w, b.h); c.getContext('2d').drawImage(src, b.x, b.y, b.w, b.h, 0, 0, c.width, c.height); return c;
+}
+/* colour restore: stretch each channel between its own dark and light ends */
+function restore(src) {
+  const c = canvas(src.width, src.height), ctx = c.getContext('2d', {willReadFrequently: true});
+  ctx.drawImage(src, 0, 0);
+  const id = ctx.getImageData(0, 0, c.width, c.height), d = id.data, hs = [new Uint32Array(256), new Uint32Array(256), new Uint32Array(256)];
+  const step = Math.max(1, Math.floor(d.length / 4 / 200000)) * 4;
+  let n = 0; for (let i = 0; i < d.length; i += step) { hs[0][d[i]]++; hs[1][d[i+1]]++; hs[2][d[i+2]]++; n++; }
+  const ends = hs.map(hh => {
+    let lo = 0, hi = 255, acc = 0;
+    for (let i = 0; i < 256; i++) { acc += hh[i]; if (acc > n * 0.004) { lo = i; break; } }
+    acc = 0; for (let i = 255; i >= 0; i--) { acc += hh[i]; if (acc > n * 0.004) { hi = i; break; } }
+    if (hi - lo < 40) { const mid = (hi + lo) / 2; lo = mid - 20; hi = mid + 20; }
+    return [lo, hi];
+  });
+  // blend each channel's own stretch with a shared one, so casts are removed without overshooting
+  const cl = Math.min(...ends.map(e => e[0])), ch = Math.max(...ends.map(e => e[1]));
+  const luts = ends.map(([lo, hi]) => {
+    const lut = new Uint8ClampedArray(256);
+    for (let i = 0; i < 256; i++) lut[i] = 0.7 * (i - lo) / (hi - lo) * 255 + 0.3 * (i - cl) / (ch - cl) * 255;
+    return lut;
+  });
+  for (let i = 0; i < d.length; i += 4) { d[i] = luts[0][d[i]]; d[i+1] = luts[1][d[i+1]]; d[i+2] = luts[2][d[i+2]]; }
+  ctx.putImageData(id, 0, 0);
+  return c;
+}
+function compose(it, maxSide) {
+  const src = $('restore').checked ? it.fixed : it.raw, q = it.rot % 2 === 1;
+  const k = Math.min(1, maxSide / Math.max(src.width, src.height)), sw = src.width * k, sh = src.height * k;
+  const c = canvas(q ? sh : sw, q ? sw : sh), ctx = c.getContext('2d');
+  ctx.imageSmoothingQuality = 'high';
+  ctx.translate(c.width / 2, c.height / 2); ctx.rotate(it.rot * Math.PI / 2); if (it.flip) ctx.scale(-1, 1);
+  ctx.drawImage(src, -sw / 2, -sh / 2, sw, sh);
+  return c;
+}
+async function analyse(file) {
+  const img = await loadImage(file);
+  await tick();
+  let rects = findMounts(img), whole = false;
+  const out = [];
+  if (!rects.length) { whole = true; rects = [{cx: img.naturalWidth / 2, cy: img.naturalHeight / 2, w: img.naturalWidth, h: img.naturalHeight, a: 0}]; }
+  for (const r of rects) {
+    await tick();
+    const mc = cutRect(img, r), raw = crop(mc, findWindow(mc));
+    out.push({raw, fixed: restore(raw), rot: 0, flip: false, keep: true});
+  }
+  // small preview of the source photo with outlines
+  const k = 300 / Math.max(img.naturalWidth, img.naturalHeight), pv = canvas(img.naturalWidth * k, img.naturalHeight * k), px = pv.getContext('2d');
+  px.drawImage(img, 0, 0, pv.width, pv.height);
+  if (!whole) { px.strokeStyle = '#3fbf6a'; px.lineWidth = 2; for (const r of rects) { px.save(); px.translate(r.cx * k, r.cy * k); px.rotate(r.a); px.strokeRect(-r.w * k / 2, -r.h * k / 2, r.w * k, r.h * k); px.restore(); } }
+  URL.revokeObjectURL(img.src);
+  return {items: out, preview: pv, whole};
+}
+
+/* ---------- review flow ---------- */
+async function handleFiles(files) {
+  files = [...files].filter(f => /^image\//.test(f.type) || /\.(jpe?g|png|heic|webp)$/i.test(f.name));
+  if (!files.length) return;
+  $('review').hidden = false; $('busy').hidden = false; $('revBody').hidden = true; $('revFoot').hidden = true;
+  $('revTitle').textContent = 'Scanning';
+  let lastPrev = null, wholeCount = 0, fails = 0;
+  for (let i = 0; i < files.length; i++) {
+    $('busyText').textContent = files.length > 1 ? `Finding your slides, photo ${i + 1} of ${files.length}` : 'Finding your slides';
+    try { const r = await analyse(files[i]); pending.push(...r.items); lastPrev = r.preview; if (r.whole) wholeCount++; }
+    catch (e) { fails++; }
+  }
+  if (!pending.length) { closeReview(); toast(fails ? 'That photo could not be opened' : 'No slides found in that photo'); return; }
+  const found = pending.length;
+  $('srcRow').innerHTML = '';
+  if (lastPrev) $('srcRow').append(lastPrev);
+  const txt = document.createElement('div');
+  txt.innerHTML = `<strong>${found} ${found === 1 ? 'slide' : 'slides'} ready</strong><p>${wholeCount ? 'No slide edges were found in one photo, so the whole photo is kept. ' : ''}Turn or flip any that look wrong, and tap the cross on any you don't want.</p>`;
+  $('srcRow').append(txt);
+  renderReview();
+  $('busy').hidden = true; $('revBody').hidden = false; $('revFoot').hidden = false;
+}
+const ICON = {
+  rot: '<svg class="i" viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg>',
+  flip: '<svg class="i" viewBox="0 0 24 24"><path d="M12 3v18"/><path d="M8 7 3 12l5 5V7zM16 7l5 5-5 5V7z"/></svg>',
+  off: '<svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg>',
+  on: '<svg class="i" viewBox="0 0 24 24"><path d="M5 12.5 10 17l9-10"/></svg>'
+};
+function renderReview() {
+  const g = $('rgrid'); g.innerHTML = '';
+  pending.forEach((it, i) => {
+    const card = document.createElement('div'); card.className = 'card' + (it.keep ? '' : ' off');
+    const ph = document.createElement('div'); ph.className = 'ph'; ph.append(compose(it, 600));
+    const ctl = document.createElement('div'); ctl.className = 'ctl';
+    ctl.innerHTML = `<button data-a="rot" aria-label="Rotate slide ${i + 1}">${ICON.rot}</button><button data-a="flip" aria-label="Mirror slide ${i + 1}">${ICON.flip}</button><button data-a="keep" aria-label="${it.keep ? 'Leave out' : 'Keep'} slide ${i + 1}">${it.keep ? ICON.off : ICON.on}</button>`;
+    ctl.onclick = e => {
+      const a = e.target.closest('button')?.dataset.a; if (!a) return;
+      if (a === 'rot') it.rot = (it.rot + 1) % 4; if (a === 'flip') it.flip = !it.flip; if (a === 'keep') it.keep = !it.keep;
+      renderReview();
+    };
+    card.append(ph, ctl); g.append(card);
+  });
+  const n = pending.filter(p => p.keep).length;
+  $('revTitle').textContent = 'Review';
+  $('saveBtn').textContent = n ? `Save ${n} ${n === 1 ? 'slide' : 'slides'}` : 'Nothing to save';
+  $('saveBtn').disabled = !n;
+}
+function closeReview() { pending = []; $('review').hidden = true; $('rgrid').innerHTML = ''; }
+const toBlob = (c, q) => new Promise(r => c.toBlob(r, 'image/jpeg', q));
+async function saveAll() {
+  const list = pending.filter(p => p.keep), btn = $('saveBtn'); btn.disabled = true;
+  let done = 0, failed = 0;
+  for (const it of list) {
+    btn.textContent = `Saving ${done + 1} of ${list.length}`;
+    const full = compose(it, 4000), th = compose(it, 520);
+    const [fb, tb] = await Promise.all([toBlob(full, 0.92), toBlob(th, 0.82)]);
+    const rec = {w: full.width, h: full.height, created: Date.now() + done, note: ''};
+    try {
+      if (db && assets) {
+        const [a, b] = await Promise.all([assets.upload(fb, {type: 'image/jpeg'}), assets.upload(tb, {type: 'image/jpeg'})]);
+        await db.collection('slides').add({...rec, img: a.id, thumb: b.id, by: me});
+      } else {
+        slides.unshift({...rec, id: 'local' + rec.created, local: true, imgUrl: URL.createObjectURL(fb), thumbUrl: URL.createObjectURL(tb), blob: fb});
+      }
+      done++;
+    } catch (e) { failed++; if (e && e.code === 'quota_exceeded') break; }
+  }
+  closeReview(); if (!db) render();
+  toast(failed ? `Saved ${done}, ${failed} could not be saved` : `${done} ${done === 1 ? 'slide' : 'slides'} added`);
+}
+
+/* ---------- library ---------- */
+const imgSrc = s => s.local ? s.imgUrl : '/_blob/' + s.img;
+const thumbSrc = s => s.local ? s.thumbUrl : '/_blob/' + (s.thumb || s.img);
+function render() {
+  const g = $('grid'), total = slides.length;
+  $('empty').hidden = total > 0;
+  $('count').textContent = total ? `${total} ${total === 1 ? 'slide' : 'slides'} scanned` : "Your family's slides";
+  g.innerHTML = slides.map((s, i) => `<button class="mount" data-i="${i}" aria-label="Open slide ${total - i}${s.note ? ', ' + esc(s.note) : ''}"><span class="num">${String(total - i).padStart(3, '0')}</span><span class="win${s.h > s.w ? ' p' : ''}" style="background-image:url('${esc(thumbSrc(s))}')"></span><span class="lab">${esc(s.note)}</span></button>`).join('');
+}
+$('grid').onclick = e => { const b = e.target.closest('.mount'); if (b) openViewer(+b.dataset.i); };
+
+/* ---------- viewer ---------- */
+function openViewer(i) {
+  viewIdx = i; const st = $('strip');
+  st.innerHTML = slides.map((s, k) => `<div class="slide"><img alt="Slide ${slides.length - k}" loading="lazy" src="${esc(imgSrc(s))}"></div>`).join('');
+  $('viewer').hidden = false;
+  requestAnimationFrame(() => { st.scrollLeft = st.clientWidth * i; syncViewer(); });
+}
+function syncViewer() {
+  const s = slides[viewIdx]; if (!s) return;
+  $('viewPos').textContent = `${slides.length - viewIdx} of ${slides.length}`;
+  if (document.activeElement !== $('caption')) $('caption').value = s.note || '';
+  $('delBtn').textContent = 'Delete'; $('delBtn').dataset.arm = '';
+}
+$('strip').addEventListener('scroll', () => {
+  const st = $('strip'), i = Math.round(st.scrollLeft / Math.max(1, st.clientWidth));
+  if (i !== viewIdx) { saveCaption(); viewIdx = i; syncViewer(); }
+}, {passive: true});
+const go = d => { const st = $('strip'); st.scrollTo({left: st.clientWidth * Math.max(0, Math.min(slides.length - 1, viewIdx + d)), behavior: 'smooth'}); };
+$('prevBtn').onclick = () => go(-1); $('nextBtn').onclick = () => go(1);
+$('closeView').onclick = () => { saveCaption(); $('viewer').hidden = true; };
+document.addEventListener('keydown', e => {
+  if ($('viewer').hidden || e.target.tagName === 'INPUT') return;
+  if (e.key === 'ArrowLeft') go(-1); if (e.key === 'ArrowRight') go(1); if (e.key === 'Escape') $('closeView').click();
+});
+function saveCaption() {
+  const s = slides[viewIdx], v = $('caption').value.trim();
+  if (!s || v === (s.note || '')) return;
+  s.note = v;
+  if (s.local || !db) render(); else db.collection('slides').doc(s.id).update({note: v}).catch(() => toast('Caption not saved'));
+}
+$('caption').addEventListener('change', saveCaption);
+$('caption').addEventListener('keydown', e => { if (e.key === 'Enter') e.target.blur(); });
+$('dlBtn').onclick = async () => {
+  const s = slides[viewIdx]; if (!s) return;
+  const name = `slide-${String(slides.length - viewIdx).padStart(3, '0')}${s.note ? '-' + s.note.replace(/[^\p{L}\p{N}]+/gu, '-').slice(0, 40) : ''}.jpg`;
+  try {
+    const blob = s.local ? s.blob : await (await fetch(imgSrc(s))).blob();
+    if (downloads) { await downloads.save({filename: name, data: blob}); toast('Saved'); }
+    else { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click(); }
+  } catch (e) { if (e && e.code !== 'dismissed' && e.code !== 'declined') toast('Could not save that photo'); }
+};
+$('delBtn').onclick = async () => {
+  const b = $('delBtn'), s = slides[viewIdx]; if (!s) return;
+  if (!b.dataset.arm) { b.dataset.arm = '1'; b.textContent = 'Tap again to delete'; return; }
+  if (s.local || !db) { slides.splice(viewIdx, 1); render(); }
+  else {
+    try { await db.collection('slides').doc(s.id).delete(); if (assets) { assets.delete(s.img).catch(() => {}); if (s.thumb) assets.delete(s.thumb).catch(() => {}); } }
+    catch (e) { toast('Only people with edit access can delete'); return; }
+  }
+  $('viewer').hidden = true; toast('Slide deleted');
+};
+
+/* ---------- light panel ---------- */
+let lock = null, calmT;
+const calm = () => { $('light').classList.remove('calm'); clearTimeout(calmT); calmT = setTimeout(() => $('light').classList.add('calm'), 2500); };
+$('lightBtn').onclick = async () => {
+  $('light').hidden = false; calm();
+  try { await document.documentElement.requestFullscreen?.(); } catch (e) {}
+  try { lock = await navigator.wakeLock?.request('screen'); } catch (e) {}
+};
+$('light').onclick = e => { if (e.target.id !== 'lightDone') calm(); };
+$('lightDone').onclick = async () => {
+  $('light').hidden = true;
+  try { if (document.fullscreenElement) await document.exitFullscreen(); } catch (e) {}
+  try { await lock?.release(); } catch (e) {} lock = null;
+};
+
+/* ---------- wiring ---------- */
+$('shootBtn').onclick = () => $('camIn').click();
+$('importBtn').onclick = () => $('fileIn').click();
+$('moreBtn').onclick = () => $('camIn').click();
+for (const id of ['camIn', 'fileIn']) $(id).onchange = e => { const f = e.target.files; if (f && f.length) handleFiles(f); e.target.value = ''; };
+$('cancelRev').onclick = closeReview;
+$('saveBtn').onclick = saveAll;
+$('restore').onchange = renderReview;
+$('helpBtn').onclick = () => $('help').hidden = false;
+$('closeHelp').onclick = () => $('help').hidden = true;
+document.addEventListener('dragover', e => e.preventDefault());
+document.addEventListener('drop', e => { e.preventDefault(); if (e.dataTransfer?.files?.length) handleFiles(e.dataTransfer.files); });
+
+function notice(msg) { const n = $('notice'); n.textContent = msg; n.hidden = !msg; }
+render();
+
+/* ---------- shared family library ---------- */
+(async () => {
+  const use = n => window.claude?.use ? window.claude.use(n).catch(() => null) : Promise.resolve(null);
+  const [d, a, dl, u] = await Promise.all([use('db'), use('assets'), use('downloads'), use('user')]);
+  downloads = dl;
+  try { me = (await u?.id?.()) || ''; } catch (e) {}
+  if (!d) { notice('Scans stay on this device for now. Open Lightbox from the shared link while signed in to keep them in the family library.'); return; }
+  if (!a) notice('You can browse the family library. Ask whoever shared Lightbox for edit access to add your own scans.');
+  db = d; assets = a;
+  const local = slides.filter(s => s.local);
+  const timer = setTimeout(() => notice('The family library is taking a while to load. Check your connection.'), 10000);
+  db.collection('slides').orderBy('created', 'desc').onSnapshot(snap => {
+    clearTimeout(timer); if (!a) {} else notice('');
+    slides = local.concat(snap.docs.map(doc => ({id: doc.id, ...doc.data()})).filter(s => typeof s.img === 'string'));
+    render();
+    if (!$('viewer').hidden) { if (viewIdx >= slides.length) $('viewer').hidden = true; else syncViewer(); }
+  }, () => { clearTimeout(timer); notice('The family library could not be loaded right now.'); });
+})();
+}
+</script>
